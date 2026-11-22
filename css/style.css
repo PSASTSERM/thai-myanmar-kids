@@ -1,0 +1,10 @@
+:root{--bg:#fff8ef;--ink:#2b2118;--accent:#f4733a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans Thai","Sarabun",system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:40px 20px;text-align:center}
+h1{font-size:clamp(28px,6vw,44px);margin:0 0 8px}
+.sub{opacity:.7;margin:0 0 28px}
+button{font:inherit;font-size:20px;padding:14px 24px;border:0;border-radius:16px;
+  background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 4px 0 #c9521f}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #c9521f}
