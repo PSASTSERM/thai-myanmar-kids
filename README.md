@@ -20,15 +20,30 @@
    วรรณยุกต์ชัดกว่าการหน่วง `playbackRate` ของไฟล์ปกติ
 2. **Web Speech API ของเบราว์เซอร์** — ใช้เมื่อยังไม่มีไฟล์เสียง หรือโหลดไฟล์ไม่สำเร็จ
 
+ที่ต้องมีไฟล์เสียงเพราะ **Android หลายรุ่นไม่มี Thai TTS ติดมาเลย** กดฟังเสียงจะเงียบ
+สนิท ไฟล์เสียงจึงไม่ใช่แค่เรื่องความชัด แต่เป็นเรื่องมีเสียงหรือไม่มี
+
 ### สร้างไฟล์เสียง
 
-ต้องมี Azure AI Speech resource (free tier F0 พอเหลือเฟือ — ทั้งแอปใช้ราว 1,400 ตัวอักษร)
+**ไม่ต้องมีบัญชีอะไร** — ใช้ `say` ของ macOS (เสียง Kanya) เรนเดอร์ในเครื่อง
+
+```bash
+python3 tools/make-audio.py --engine say
+```
+
+อยากให้ชัดขึ้น โหลดเสียงไทยคุณภาพสูงก่อนที่ System Settings → Accessibility →
+Spoken Content → System Voice → Manage Voices → Thai แล้วรันซ้ำด้วย `--force`
+
+**หรือใช้ Azure AI Speech** (`th-TH-PremwadeeNeural` ชัดกว่า แต่ต้องมี Speech resource —
+free tier F0 พอเหลือเฟือ ทั้งแอปใช้ราว 1,400 ตัวอักษร)
 
 ```bash
 export AZURE_SPEECH_KEY=xxxxxxxxxxxx
 export AZURE_SPEECH_REGION=southeastasia
-python3 tools/make-audio.py
+python3 tools/make-audio.py --engine azure
 ```
+
+สลับ engine ได้โดยไฟล์ไม่ทับกัน เพราะชื่อไฟล์มาจาก hash ของ engine + เสียง + ข้อความ
 
 สคริปต์อ่านคำศัพท์จาก `index.html` โดยตรง ข้อมูลจึงไม่หลุดจากกันสองที่ และตั้งชื่อไฟล์
 จาก hash ของข้อความ รันซ้ำได้โดยข้ามไฟล์ที่มีอยู่แล้ว (`--force` เพื่อเรนเดอร์ใหม่หมด,

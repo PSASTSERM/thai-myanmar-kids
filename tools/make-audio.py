@@ -1,27 +1,45 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""สร้างไฟล์เสียงภาษาไทยทั้งชุดของแอป ด้วย Azure AI Speech (th-TH-PremwadeeNeural)
+"""สร้างไฟล์เสียงภาษาไทยทั้งชุดของแอป
 
-    export AZURE_SPEECH_KEY=xxxxxxxx
-    export AZURE_SPEECH_REGION=southeastasia
-    python3 tools/make-audio.py
+มีสอง engine ให้เลือก
 
-ชื่อไฟล์มาจาก hash ของข้อความ จึงรันซ้ำได้ไม่เปลืองโควตา - ไฟล์ที่มีอยู่แล้วจะถูกข้าม
-(ใช้ --force ถ้าต้องการเรนเดอร์ใหม่ทั้งหมด, --dry-run เพื่อดูรายการก่อนยิง API)
+  --engine say     ใช้ `say` ของ macOS (เสียง Kanya) เรนเดอร์ในเครื่อง
+                   ไม่ต้องมีบัญชี ไม่ต้องต่อเน็ต ได้ไฟล์ .m4a
+                       python3 tools/make-audio.py --engine say
+
+  --engine azure   ใช้ Azure AI Speech เสียง th-TH-PremwadeeNeural (ชัดกว่า)
+                   ต้องมี Speech resource ได้ไฟล์ .mp3
+                       export AZURE_SPEECH_KEY=xxxxxxxx
+                       export AZURE_SPEECH_REGION=southeastasia
+                       python3 tools/make-audio.py --engine azure
+
+ชื่อไฟล์มาจาก hash ของ engine + เสียง + ข้อความ จึงรันซ้ำได้โดยข้ามไฟล์ที่มีอยู่แล้ว
+และสลับ engine ได้โดยไฟล์ไม่ทับกัน (--force เพื่อเรนเดอร์ใหม่หมด, --dry-run เพื่อดู
+รายการก่อนเรนเดอร์)
+
+อยากให้เสียง say ชัดขึ้น: โหลดเสียงไทยคุณภาพสูงก่อน ที่ System Settings >
+Accessibility > Spoken Content > System Voice > Manage Voices > Thai แล้วรันซ้ำด้วย
+--force
 """
 import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
 from xml.sax.saxutils import escape
 
-VOICE = 'th-TH-PremwadeeNeural'
-SLOW_RATE = '-35%'           # ปุ่มเต่า: ช้าลงแบบยังออกเสียงวรรณยุกต์ชัด
-OUT_FORMAT = 'audio-24khz-48kbitrate-mono-mp3'
+AZURE_VOICE = 'th-TH-PremwadeeNeural'
+AZURE_SLOW_RATE = '-35%'     # ปุ่มเต่า: ช้าลงแบบยังออกเสียงวรรณยุกต์ชัด
+AZURE_FORMAT = 'audio-24khz-48kbitrate-mono-mp3'
+
+SAY_VOICE = 'Kanya'          # เสียงไทยที่ติดมากับ macOS
+SAY_SLOW_WPM = 110           # ปุ่มเต่า (ปกติปล่อยให้ say ใช้ความเร็ว default)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HTML = os.path.join(ROOT, 'index.html')
@@ -83,17 +101,50 @@ def read_corpus(html):
 # --------------------------------------------------------------------------
 # 2. ยิง Azure AI Speech
 # --------------------------------------------------------------------------
-def clip_name(text, slow):
-    tag = f'{VOICE}|{SLOW_RATE if slow else "normal"}|{text}'
-    return hashlib.sha1(tag.encode('utf-8')).hexdigest()[:12] + '.mp3'
+def clip_name(text, slow, engine):
+    if engine == 'say':
+        voice, rate, ext = SAY_VOICE, SAY_SLOW_WPM, '.m4a'
+    else:
+        voice, rate, ext = AZURE_VOICE, AZURE_SLOW_RATE, '.mp3'
+    tag = f'{engine}|{voice}|{rate if slow else "normal"}|{text}'
+    return hashlib.sha1(tag.encode('utf-8')).hexdigest()[:12] + ext
 
 
-def synthesize(text, slow, key, region):
+def synthesize_say(text, slow):
+    """เรนเดอร์ด้วย `say` แล้วแปลง AIFF -> AAC/m4a ด้วย afconvert (ติดมากับ macOS
+
+    ทั้งคู่ ไม่ต้องลงอะไรเพิ่ม) เบราว์เซอร์ทุกตัวเล่น AAC ใน .m4a ได้
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        aiff = os.path.join(tmp, 'clip.aiff')
+        m4a = os.path.join(tmp, 'clip.m4a')
+        cmd = ['say', '-v', SAY_VOICE]
+        if slow:
+            cmd += ['-r', str(SAY_SLOW_WPM)]
+        cmd += ['-o', aiff, text]
+        try:
+            subprocess.run(cmd, check=True, capture_output=True)
+        except FileNotFoundError:
+            sys.exit('ไม่มีคำสั่ง say - engine นี้ใช้ได้บน macOS เท่านั้น')
+        except subprocess.CalledProcessError as e:
+            sys.exit(f'say ล้มเหลว: {e.stderr.decode("utf-8", "replace")[:200]}')
+
+        try:
+            subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '48000',
+                            aiff, m4a], check=True, capture_output=True)
+        except subprocess.CalledProcessError as e:
+            sys.exit(f'afconvert ล้มเหลว: {e.stderr.decode("utf-8", "replace")[:200]}')
+
+        with open(m4a, 'rb') as f:
+            return f.read()
+
+
+def synthesize_azure(text, slow, key, region):
     body = (
         '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
         'xml:lang="th-TH">'
-        f'<voice name="{VOICE}">'
-        + (f'<prosody rate="{SLOW_RATE}">{escape(text)}</prosody>' if slow
+        f'<voice name="{AZURE_VOICE}">'
+        + (f'<prosody rate="{AZURE_SLOW_RATE}">{escape(text)}</prosody>' if slow
            else escape(text))
         + '</voice></speak>'
     ).encode('utf-8')
@@ -104,7 +155,7 @@ def synthesize(text, slow, key, region):
         headers={
             'Ocp-Apim-Subscription-Key': key,
             'Content-Type': 'application/ssml+xml',
-            'X-Microsoft-OutputFormat': OUT_FORMAT,
+            'X-Microsoft-OutputFormat': AZURE_FORMAT,
             'User-Agent': 'thai-myanmar-kids',
         },
     )
@@ -135,26 +186,38 @@ def synthesize(text, slow, key, region):
 def main():
     force = '--force' in sys.argv
     dry_run = '--dry-run' in sys.argv
+    engine = 'azure'
+    if '--engine' in sys.argv:
+        engine = sys.argv[sys.argv.index('--engine') + 1]
+    if engine not in ('say', 'azure'):
+        sys.exit(f'ไม่รู้จัก engine "{engine}" - เลือก say หรือ azure')
 
     html = open(HTML, encoding='utf-8').read()
     corpus, n_words, n_chars = read_corpus(html)
     n_files = sum(2 if slow else 1 for _, slow in corpus)
-    chars_billed = sum(len(t) * (2 if slow else 1) for t, slow in corpus)
 
     print(f'คำศัพท์ {n_words} คำ, พยัญชนะ {n_chars} ตัว, ข้อความทั้งหมด {len(corpus)} รายการ')
-    print(f'จะได้ไฟล์เสียง {n_files} ไฟล์ (~{chars_billed:,} ตัวอักษรที่ส่งให้ Azure)')
-    print(f'เสียง: {VOICE}\n')
+    print(f'จะได้ไฟล์เสียง {n_files} ไฟล์')
+    if engine == 'say':
+        print(f'engine: say (macOS) เสียง {SAY_VOICE} -> .m4a\n')
+    else:
+        chars = sum(len(t) * (2 if slow else 1) for t, slow in corpus)
+        print(f'engine: Azure เสียง {AZURE_VOICE} -> .mp3 '
+              f'(~{chars:,} ตัวอักษร)\n')
 
     if dry_run:
         for text, slow in corpus:
             print(('  [ช้าด้วย] ' if slow else '            ') + text)
         return
 
-    key = os.environ.get('AZURE_SPEECH_KEY', '').strip()
-    region = os.environ.get('AZURE_SPEECH_REGION', '').strip()
-    if not key or not region:
-        sys.exit('ต้องตั้ง AZURE_SPEECH_KEY และ AZURE_SPEECH_REGION ก่อน\n'
-                 'ตัวอย่าง: export AZURE_SPEECH_REGION=southeastasia')
+    key = region = None
+    if engine == 'azure':
+        key = os.environ.get('AZURE_SPEECH_KEY', '').strip()
+        region = os.environ.get('AZURE_SPEECH_REGION', '').strip()
+        if not key or not region:
+            sys.exit('ต้องตั้ง AZURE_SPEECH_KEY และ AZURE_SPEECH_REGION ก่อน\n'
+                     'ตัวอย่าง: export AZURE_SPEECH_REGION=southeastasia\n'
+                     'หรือใช้ --engine say ซึ่งไม่ต้องมีบัญชีอะไรเลย')
 
     os.makedirs(AUDIO_DIR, exist_ok=True)
     clips, made, skipped = {}, 0, 0
@@ -164,13 +227,16 @@ def main():
         for variant, want in (('n', False), ('s', True)):
             if want and not slow:
                 continue
-            name = clip_name(text, want)
+            name = clip_name(text, want, engine)
             entry[variant] = name
             path = os.path.join(AUDIO_DIR, name)
             if os.path.exists(path) and not force:
                 skipped += 1
                 continue
-            audio = synthesize(text, want, key, region)
+            if engine == 'say':
+                audio = synthesize_say(text, want)
+            else:
+                audio = synthesize_azure(text, want, key, region)
             with open(path, 'wb') as f:
                 f.write(audio)
             made += 1
@@ -178,12 +244,18 @@ def main():
             print(f'  [{made + skipped:>3}/{n_files}] {kind} {len(audio) / 1024:5.1f} KB  {text[:42]}')
         clips[text] = entry
 
-    manifest = {'voice': VOICE, 'slowRate': SLOW_RATE, 'clips': clips}
+    if engine == 'say':
+        manifest = {'engine': 'say', 'voice': SAY_VOICE,
+                    'slowWpm': SAY_SLOW_WPM, 'clips': clips}
+    else:
+        manifest = {'engine': 'azure', 'voice': AZURE_VOICE,
+                    'slowRate': AZURE_SLOW_RATE, 'clips': clips}
     with open(os.path.join(AUDIO_DIR, 'manifest.json'), 'w', encoding='utf-8') as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1)
 
     total = sum(os.path.getsize(os.path.join(AUDIO_DIR, n))
-                for n in os.listdir(AUDIO_DIR) if n.endswith('.mp3'))
+                for n in os.listdir(AUDIO_DIR)
+                if n.endswith(('.mp3', '.m4a')))
     print(f'\nเรนเดอร์ใหม่ {made} ไฟล์, ข้ามของเดิม {skipped} ไฟล์')
     print(f'รวมในโฟลเดอร์ audio/ {total / 1024 / 1024:.2f} MB')
     print('เขียน audio/manifest.json เรียบร้อย - refresh หน้าเว็บได้เลย')
