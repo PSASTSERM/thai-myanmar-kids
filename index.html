@@ -1,20 +1,1134 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เรียนภาษาไทย | Thai for Kids</title>
-<link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เรียนสนุก ไทย-เมียนมาร์ | ပျော်ရွှင်စွာ သင်ယူကြမယ်</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Sarabun (ฟอนต์ไทยมีหัวอ่านง่ายสำหรับเด็ก) และ Noto Sans Myanmar (ฟอนต์พม่าที่แสดงสระถูกต้องไม่ซ้อนทับ) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ตั้งค่าฟอนต์หลักให้รองรับทั้งภาษาไทยและเมียนมาร์อย่างสวยงาม */
+        body {
+            font-family: 'Sarabun', 'Noto Sans Myanmar', sans-serif;
+            background-color: #FFFDF5;
+            background-image: radial-gradient(#FDE68A 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .myanmar-text {
+            font-family: 'Noto Sans Myanmar', 'Sarabun', sans-serif;
+            line-height: 1.8; /* เพิ่มระยะห่างบรรทัดป้องกันสระพม่าชนกัน */
+        }
+
+        /* เอฟเฟกต์พลิกการ์ด 3 มิติ (Flashcard Flip) */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.75rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* ปุ่มสไตล์เกมนูน 3 มิติ (3D Tactile Kid Buttons) */
+        .btn-kid {
+            transition: all 0.12s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-kid:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* แอนิเมชันมาสคอตกระโดดดีใจ */
+        @keyframes mascotBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            30% { transform: translateY(-18px) scale(1.1) rotate(-5deg); }
+            60% { transform: translateY(-8px) scale(1.05) rotate(5deg); }
+        }
+        .animate-mascot-happy {
+            animation: mascotBounce 0.7s ease-in-out;
+        }
+
+        /* แอนิเมชันสั่นเมื่อตอบผิด */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        /* สำหรับการสั่งพิมพ์ใบงาน (Print Mode) */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-worksheet, #printable-worksheet * {
+                visibility: visible;
+            }
+            #printable-worksheet {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
 </head>
-<body>
-  <main class="wrap">
-    <h1>เรียนภาษาไทย 🇹🇭</h1>
-    <p class="sub">သိင်းခင်ဗျာ — รอใส่เนื้อหาจริง</p>
-    <button id="test">🔊 ทดสอบเสียงอ่าน</button>
-  </main>
-  <script src="js/speak.js"></script>
-  <script>
-    document.getElementById('test').onclick = () => speakThai('สวัสดีครับ');
-  </script>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ==================== 1. HEADER ด้านบน ==================== -->
+    <header class="bg-white/95 backdrop-blur-md border-b-4 border-amber-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+
+            <!-- โลโก้และมาสคอตคู่หู (น้องช้างไทย & น้องนกยูงเมียนมาร์) -->
+            <div class="flex items-center gap-2.5">
+                <div id="header-mascot" class="flex items-center bg-amber-100 border-2 border-amber-300 rounded-2xl px-2.5 py-1.5 shadow-inner cursor-pointer" onclick="mascotGreet()" title="กดทักทายน้องช้างและน้องนกยูง">
+                    <span class="text-2xl sm:text-3xl">🐘</span>
+                    <span class="text-2xl sm:text-3xl -ml-1">🦚</span>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-amber-600 leading-tight" data-i18n="appTitle">เรียนสนุก ไทย-เมียนมาร์</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 font-semibold myanmar-text" data-i18n="appSubtitle">พม่า-ไทย 2 ภาษาแสนสนุก</p>
+                </div>
+            </div>
+
+            <!-- แถบความคืบหน้า & ดาวสะสม -->
+            <div class="flex items-center gap-3 order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-center bg-sky-50 px-3 py-1.5 rounded-2xl border-2 border-sky-200">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xl sm:text-2xl animate-pulse">⭐</span>
+                    <span id="star-count" class="font-extrabold text-lg sm:text-xl text-amber-500">0</span>
+                </div>
+                <div class="w-28 sm:w-36 bg-slate-200 rounded-full h-3.5 overflow-hidden border border-slate-300">
+                    <div id="progress-bar" class="bg-gradient-to-r from-emerald-400 to-teal-500 h-full rounded-full transition-all duration-500" style="width: 15%"></div>
+                </div>
+                <span id="progress-text" class="text-xs font-bold text-teal-700">15%</span>
+            </div>
+
+            <!-- ปุ่มสลับภาษา UI (ไทย / မြန်မာ) -->
+            <div class="order-2 sm:order-3">
+                <button id="lang-toggle-btn" onclick="toggleUILanguage()" class="btn-kid flex items-center gap-2 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold px-3.5 py-2 rounded-2xl text-sm sm:text-base border-2 border-indigo-300">
+                    <span class="text-lg">🇹🇭</span>
+                    <span id="lang-toggle-label">ไทย / မြန်မာ</span>
+                    <span class="text-lg">🇲🇲</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== กล่องข้อความมาสคอตให้กำลังใจ ==================== -->
+    <div class="max-w-5xl mx-auto w-full px-3 sm:px-6 pt-4">
+        <div class="bg-white border-2 border-amber-300 rounded-3xl p-3 sm:p-4 shadow-sm flex items-center gap-3 sm:gap-4">
+            <div id="main-mascot-avatar" class="text-4xl sm:text-5xl bg-amber-50 p-2.5 rounded-2xl border-2 border-amber-200 shrink-0">
+                🐘
+            </div>
+            <div class="flex-1">
+                <div class="flex items-center gap-2">
+                    <span class="bg-amber-400 text-white text-xs font-bold px-2.5 py-0.5 rounded-full" data-i18n="mascotName">พี่ช้างใจดี</span>
+                    <button onclick="speakMascotMessage()" class="text-amber-600 hover:text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full text-xs font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-volume-high"></i> <span data-i18n="listenBtn">ฟังเสียง</span>
+                    </button>
+                </div>
+                <p id="mascot-speech" class="text-sm sm:text-base font-bold text-slate-700 mt-1 myanmar-text">
+                    สวัสดีจ้า! เลือกหมวดหมู่ด้านล่างเพื่อเริ่มเรียนภาษาไทยกันเลย!
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. แถบนำทางหลัก (Navigation Tabs) ==================== -->
+    <nav class="max-w-5xl mx-auto w-full px-3 sm:px-6 pt-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
+            <!-- แท็บ 1: บทเรียนบัตรคำ -->
+            <button onclick="switchTab('flashcards')" id="tab-btn-flashcards" class="nav-tab btn-kid flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 p-3 sm:p-3.5 rounded-2xl font-bold text-sm sm:text-base bg-amber-400 text-slate-900 border-2 border-amber-500">
+                <span class="text-2xl">📚</span>
+                <span data-i18n="tabFlashcards">บทเรียนบัตรคำ</span>
+            </button>
+
+            <!-- แท็บ 2: เกมทายเสียง-ภาพ -->
+            <button onclick="switchTab('game')" id="tab-btn-game" class="nav-tab btn-kid flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 p-3 sm:p-3.5 rounded-2xl font-bold text-sm sm:text-base bg-white text-slate-600 border-2 border-slate-200 hover:bg-emerald-50">
+                <span class="text-2xl">🎮</span>
+                <span data-i18n="tabGame">เกมทายเสียง-ภาพ</span>
+            </button>
+
+            <!-- แท็บ 3: ฝึกเขียนตัวอักษร -->
+            <button onclick="switchTab('tracing')" id="tab-btn-tracing" class="nav-tab btn-kid flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 p-3 sm:p-3.5 rounded-2xl font-bold text-sm sm:text-base bg-white text-slate-600 border-2 border-slate-200 hover:bg-sky-50">
+                <span class="text-2xl">✏</span>
+                <span data-i18n="tabTracing">ฝึกเขียน ก-ฮ</span>
+            </button>
+
+            <!-- แท็บ 4: มุมคุณครูและใบงาน -->
+            <button onclick="switchTab('teacher')" id="tab-btn-teacher" class="nav-tab btn-kid flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 p-3 sm:p-3.5 rounded-2xl font-bold text-sm sm:text-base bg-white text-slate-600 border-2 border-slate-200 hover:bg-purple-50">
+                <span class="text-2xl">📝</span>
+                <span data-i18n="tabTeacher">มุมคุณครู/ใบงาน</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== พื้นที่เนื้อหาหลัก (MAIN CONTENT) ==================== -->
+    <main class="max-w-5xl mx-auto w-full px-3 sm:px-6 py-5 flex-1">
+
+        <!-- ============================================================== -->
+        <!-- แท็บ 1: บทเรียนบัตรคำศัพท์ (FLASHCARDS)                        -->
+        <!-- ============================================================== -->
+        <section id="section-flashcards" class="tab-section space-y-5">
+
+            <!-- ตัวเลือกหมวดหมู่ -->
+            <div class="flex flex-wrap justify-center gap-2 sm:gap-3" id="category-buttons">
+                <!-- ปุ่มหมวดหมู่จะถูกสร้างด้วย JS -->
+            </div>
+
+            <!-- พื้นที่บัตรคำศัพท์ขนาดใหญ่ -->
+            <div class="max-w-md mx-auto">
+                <div class="perspective-1000 h-96 sm:h-[420px] w-full cursor-pointer" onclick="flipCard()">
+                    <div id="flashcard-element" class="flip-card w-full h-full">
+                        <div class="flip-card-inner shadow-xl">
+
+                            <!-- ด้านหน้าการ์ด: รูปภาพ + ภาษาไทย + ปุ่มเสียง -->
+                            <div class="flip-card-front bg-white border-4 border-amber-300 p-6 flex flex-col items-center justify-between">
+                                <div class="w-full flex justify-between items-center text-xs font-bold text-slate-400">
+                                    <span id="card-counter" class="bg-amber-100 text-amber-700 px-3 py-1 rounded-full">1 / 5</span>
+                                    <span class="flex items-center gap-1 text-indigo-500"><i class="fa-solid fa-rotate"></i> <span data-i18n="tapToFlip">แตะเพื่อพลิกดูคำแปล</span></span>
+                                </div>
+
+                                <!-- รูปภาพขนาดใหญ่ -->
+                                <div id="card-emoji" class="text-8xl sm:text-9xl my-2 drop-shadow-sm transform transition hover:scale-110">
+                                    🙏
+                                </div>
+
+                                <!-- คำศัพท์ภาษาไทยฟอนต์มีหัวชัดเจน -->
+                                <div class="text-center">
+                                    <h2 id="card-thai" class="text-4xl sm:text-5xl font-extrabold text-slate-800 tracking-wide">
+                                        สวัสดี
+                                    </h2>
+                                    <p id="card-roman" class="text-sm text-slate-400 font-semibold mt-1">Sa-wat-dee</p>
+                                </div>
+
+                                <!-- ปุ่มกดฟังเสียง (ปกติ และ ช้าแบบเต่า) -->
+                                <div class="flex items-center gap-3 w-full justify-center pt-2" onclick="event.stopPropagation()">
+                                    <button onclick="playCurrentCardAudio(1.0)" class="btn-kid flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-2xl flex items-center justify-center gap-2 text-base sm:text-lg border-2 border-emerald-400">
+                                        <i class="fa-solid fa-volume-high text-xl"></i>
+                                        <span data-i18n="speakNormal">ฟังเสียง</span>
+                                    </button>
+                                    <button onclick="playCurrentCardAudio(0.55)" class="btn-kid bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-4 rounded-2xl flex items-center justify-center gap-1.5 text-base sm:text-lg border-2 border-sky-400" title="ฟังเสียงช้าๆ ชัดๆ">
+                                        <span class="text-xl">🐢</span>
+                                        <span data-i18n="speakSlow">ช้าๆ</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- ด้านหลังการ์ด: คำแปลเมียนมาร์ + คำอ่านทับศัพท์อักษรพม่า -->
+                            <div class="flip-card-back bg-gradient-to-b from-indigo-50 to-purple-50 border-4 border-indigo-300 p-6 flex flex-col items-center justify-between">
+                                <div class="w-full flex justify-between items-center text-xs font-bold text-indigo-500">
+                                    <span>🇲🇲 မြန်မာဘာသာ (คำแปล)</span>
+                                    <span class="flex items-center gap-1"><i class="fa-solid fa-rotate"></i> <span data-i18n="tapToBack">แตะกลับด้าน</span></span>
+                                </div>
+
+                                <div class="text-center space-y-3 my-auto">
+                                    <!-- ความหมายภาษาเมียนมาร์ -->
+                                    <div class="bg-white px-5 py-3 rounded-2xl border-2 border-indigo-200 shadow-sm">
+                                        <p class="text-xs font-bold text-indigo-400 mb-1" data-i18n="meaningLabel">ความหมาย (အဓိပ္ပာယ်)</p>
+                                        <h3 id="card-myanmar" class="text-2xl sm:text-3xl font-bold text-indigo-900 myanmar-text">
+                                            မင်္ဂလာပါ
+                                        </h3>
+                                    </div>
+
+                                    <!-- คำอ่านออกเสียงภาษาไทย เขียนด้วยอักษรพม่า -->
+                                    <div class="bg-amber-100/80 px-5 py-3 rounded-2xl border-2 border-amber-300">
+                                        <p class="text-xs font-bold text-amber-700 mb-1" data-i18n="pronounceLabel">คำอ่านภาษาไทย (ထိုင်းအသံထွက်)</p>
+                                        <p id="card-myanmar-translit" class="text-2xl sm:text-3xl font-extrabold text-amber-900 myanmar-text">
+                                            ဆာဝါဒီ
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="w-full" onclick="event.stopPropagation()">
+                                    <button onclick="playCurrentCardAudio(0.85)" class="btn-kid w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-4 rounded-2xl flex items-center justify-center gap-2 text-base border-2 border-indigo-400">
+                                        <i class="fa-solid fa-volume-high"></i>
+                                        <span data-i18n="listenAgain">ฟังเสียงภาษาไทยอีกครั้ง</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ปุ่มเลื่อนการ์ด ก่อนหน้า / ถัดไป -->
+                <div class="flex items-center justify-between gap-4 mt-5">
+                    <button onclick="prevCard()" class="btn-kid flex-1 bg-white hover:bg-slate-50 text-slate-700 font-bold py-3.5 px-5 rounded-2xl border-2 border-slate-300 flex items-center justify-center gap-2 text-base sm:text-lg">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span data-i18n="prevBtn">ก่อนหน้า</span>
+                    </button>
+                    <button onclick="nextCard()" class="btn-kid flex-1 bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-3.5 px-5 rounded-2xl border-2 border-amber-500 flex items-center justify-center gap-2 text-base sm:text-lg">
+                        <span data-i18n="nextBtn">คำถัดไป</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- แท็บ 2: เกมทายเสียง-ภาพ (LISTENING QUIZ GAME)                  -->
+        <!-- ============================================================== -->
+        <section id="section-game" class="tab-section hidden space-y-5">
+            <div class="bg-white border-4 border-emerald-300 rounded-3xl p-5 sm:p-8 shadow-md max-w-2xl mx-auto text-center">
+
+                <div class="inline-block bg-emerald-100 text-emerald-800 font-bold px-4 py-1.5 rounded-full text-sm mb-3" data-i18n="gameInstruction">
+                    กดปุ่มลำโพงเพื่อฟังเสียง แล้วเลือกรูปภาพให้ถูกต้อง!
+                </div>
+
+                <!-- ปุ่มลำโพงขนาดใหญ่ตรงกลาง -->
+                <div class="my-4 flex flex-col items-center">
+                    <button onclick="playGameQuestionAudio()" id="game-speaker-btn" class="btn-kid w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-b from-emerald-400 to-teal-600 text-white flex flex-col items-center justify-center border-4 border-emerald-200 shadow-lg hover:scale-105 transition">
+                        <i class="fa-solid fa-volume-high text-3xl sm:text-4xl mb-1"></i>
+                        <span class="text-xs font-bold" data-i18n="tapToHear">กดฟังเสียง</span>
+                    </button>
+                    <p id="game-hint-text" class="text-xs text-slate-400 mt-2 font-semibold myanmar-text">
+                        (အသံနားထောင်ပြီး မှန်ကန်သောပုံကို ရွေးပါ)
+                    </p>
+                </div>
+
+                <!-- ตัวเลือก 4 ภาพ (Grid 2x2) -->
+                <div id="game-options-grid" class="grid grid-cols-2 gap-3 sm:gap-4 mt-4">
+                    <!-- ตัวเลือกจะถูกสร้างด้วย JS -->
+                </div>
+
+                <!-- ปุ่มข้ามข้อ / ข้อถัดไป -->
+                <div class="mt-6">
+                    <button onclick="generateGameQuestion()" class="btn-kid bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold py-2.5 px-6 rounded-2xl border-2 border-amber-500 inline-flex items-center gap-2">
+                        <i class="fa-solid fa-forward"></i>
+                        <span data-i18n="nextQuestionBtn">ข้อถัดไป</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- แท็บ 3: ฝึกเขียนตัวอักษร (TRACING CANVAS)                      -->
+        <!-- ============================================================== -->
+        <section id="section-tracing" class="tab-section hidden space-y-4">
+            <div class="bg-white border-4 border-sky-300 rounded-3xl p-4 sm:p-6 shadow-md max-w-2xl mx-auto">
+
+                <!-- แถบเลือกพยัญชนะไทย -->
+                <div class="flex flex-wrap items-center justify-center gap-2 mb-4" id="tracing-char-selector">
+                    <!-- ปุ่มพยัญชนะ ก, ข, ค, ง, ม จะถูกสร้างด้วย JS -->
+                </div>
+
+                <!-- ข้อมูลพยัญชนะปัจจุบัน -->
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <span id="trace-emoji" class="text-4xl">🐔</span>
+                        <div>
+                            <h3 id="trace-title" class="text-xl sm:text-2xl font-extrabold text-sky-900">ก ไก่ (กอ-ไก่)</h3>
+                            <p id="trace-myanmar" class="text-sm font-bold text-sky-700 myanmar-text">ကြက် (ကော်-ကိုင်)</p>
+                        </div>
+                    </div>
+                    <button onclick="playTracingAudio()" class="btn-kid bg-sky-500 hover:bg-sky-600 text-white font-bold px-4 py-2 rounded-xl flex items-center gap-2 text-sm border-2 border-sky-400">
+                        <i class="fa-solid fa-volume-high"></i>
+                        <span data-i18n="listenChar">ฟังเสียงอ่าน</span>
+                    </button>
+                </div>
+
+                <!-- กระดานวาดเขียนตามรอยประ (Responsive Canvas) -->
+                <div class="relative w-full aspect-[4/3] sm:aspect-[16/10] bg-slate-50 border-4 border-dashed border-sky-300 rounded-2xl overflow-hidden touch-none">
+                    <canvas id="tracing-canvas" class="w-full h-full cursor-crosshair block"></canvas>
+                    <div class="absolute bottom-2 right-3 text-xs text-slate-400 pointer-events-none font-semibold" data-i18n="traceHint">
+                        ใช้นิ้วหรือเมาส์ลากเส้นตามรอยประ
+                    </div>
+                </div>
+
+                <!-- ปุ่มควบคุมกระดาน -->
+                <div class="flex items-center justify-between gap-3 mt-4">
+                    <button onclick="clearTracingCanvas()" class="btn-kid flex-1 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-3 px-4 rounded-2xl border-2 border-rose-300 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-eraser"></i>
+                        <span data-i18n="clearBoard">ล้างกระดาน</span>
+                    </button>
+                    <button onclick="finishTracing()" class="btn-kid flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-2xl border-2 border-emerald-400 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-circle"></i>
+                        <span data-i18n="doneTracing">เขียนเสร็จแล้ว! (+1 ⭐)</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- แท็บ 4: มุมคุณครูและใบงาน (TEACHER & WORKSHEETS)               -->
+        <!-- ============================================================== -->
+        <section id="section-teacher" class="tab-section hidden space-y-5">
+
+            <!-- สรุปผลความคืบหน้าสำหรับครู/ผู้ปกครอง -->
+            <div class="bg-white border-4 border-purple-300 rounded-3xl p-5 shadow-sm no-print">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-purple-900" data-i18n="teacherDashTitle">📊 รายงานความก้าวหน้าและใบงานเสริม</h2>
+                        <p class="text-sm text-slate-500 myanmar-text" data-i18n="teacherDashSub">สำหรับคุณครู อาสาสมัคร และผู้ปกครองใช้ติดตามผลหรือพิมพ์ใบงาน</p>
+                    </div>
+                    <button onclick="window.print()" class="btn-kid bg-purple-600 hover:bg-purple-700 text-white font-bold px-5 py-3 rounded-2xl border-2 border-purple-400 flex items-center gap-2">
+                        <i class="fa-solid fa-print"></i>
+                        <span data-i18n="printBtn">พิมพ์ใบงาน (Print / PDF)</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                    <div class="bg-amber-50 border-2 border-amber-200 p-3 rounded-2xl">
+                        <p class="text-xs font-bold text-amber-700" data-i18n="statStars">ดาวที่สะสมได้</p>
+                        <p id="teacher-star-stat" class="text-2xl font-extrabold text-amber-600 mt-1">0 ⭐</p>
+                    </div>
+                    <div class="bg-emerald-50 border-2 border-emerald-200 p-3 rounded-2xl">
+                        <p class="text-xs font-bold text-emerald-700" data-i18n="statWords">คำศัพท์ที่เปิดดู</p>
+                        <p id="teacher-words-stat" class="text-2xl font-extrabold text-emerald-600 mt-1">1 / 16 คำ</p>
+                    </div>
+                    <div class="bg-sky-50 border-2 border-sky-200 p-3 rounded-2xl">
+                        <p class="text-xs font-bold text-sky-700" data-i18n="statQuiz">ตอบคำถามถูกต้อง</p>
+                        <p id="teacher-quiz-stat" class="text-2xl font-extrabold text-sky-600 mt-1">0 ข้อ</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ตัวอย่างใบงานพร้อมพิมพ์ (Printable Worksheet Area) -->
+            <div id="printable-worksheet" class="bg-white border-2 border-slate-300 rounded-3xl p-6 sm:p-8 shadow-md">
+                <div class="border-b-2 border-slate-800 pb-4 mb-6 flex justify-between items-end">
+                    <div>
+                        <span class="bg-slate-800 text-white text-xs font-bold px-2.5 py-1 rounded">ใบงานภาษาไทยพื้นฐาน (Basic Thai Worksheet)</span>
+                        <h3 class="text-2xl font-extrabold text-slate-900 mt-2">แบบฝึกหัด: จับคู่คำศัพท์และคัดลายมือ ไทย-เมียนมาร์</h3>
+                        <p class="text-sm text-slate-600 myanmar-text">လေ့ကျင့်ခန်း - ထိုင်း-မြန်မာ ဝေါဟာရ တွဲစပ်ခြင်းနှင့် လက်ရေးလှကျင့်ခြင်း</p>
+                    </div>
+                    <div class="text-right text-sm space-y-1">
+                        <p>ชื่อ (အမည်): ............................................</p>
+                        <p>วันที่ (ရက်စွဲ): ............................................</p>
+                    </div>
+                </div>
+
+                <!-- ส่วนที่ 1: โยงเส้นจับคู่ภาพกับคำศัพท์ -->
+                <div class="mb-8">
+                    <h4 class="font-bold text-base bg-slate-100 p-2 rounded-lg mb-4">
+                        ตอนที่ 1: โยงเส้นจับคู่คำศัพท์ภาษาไทยให้ตรงกับความหมาย (မှန်ကန်သော အဓိပ္ပာယ်ကို မျဉ်းကြောင်းဆွဲ၍ တွဲပါ)
+                    </h4>
+                    <div class="grid grid-cols-3 gap-4 items-center text-center font-bold">
+                        <div class="space-y-4">
+                            <div class="p-3 border-2 border-slate-300 rounded-xl text-xl">1. สวัสดี</div>
+                            <div class="p-3 border-2 border-slate-300 rounded-xl text-xl">2. ขอบคุณ</div>
+                            <div class="p-3 border-2 border-slate-300 rounded-xl text-xl">3. มะม่วง</div>
+                            <div class="p-3 border-2 border-slate-300 rounded-xl text-xl">4. สีแดง</div>
+                        </div>
+                        <div class="space-y-6 text-slate-400 text-sm">
+                            <div>● &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ●</div>
+                            <div>● &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ●</div>
+                            <div>● &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ●</div>
+                            <div>● &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ●</div>
+                        </div>
+                        <div class="space-y-4 myanmar-text">
+                            <div class="p-3 border-2 border-slate-300 rounded-xl">🥭 သရက်သီး (มะม่วง)</div>
+                            <div class="p-3 border-2 border-slate-300 rounded-xl">🙏 မင်္ဂလာပါ (สวัสดี)</div>
+                            <div class="p-3 border-2 border-slate-300 rounded-xl">🔴 အနီရောင် (สีแดง)</div>
+                            <div class="p-3 border-2 border-slate-300 rounded-xl">💛 ကျေးဇူးတင်ပါတယ် (ขอบคุณ)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ส่วนที่ 2: ฝึกคัดพยัญชนะ -->
+                <div>
+                    <h4 class="font-bold text-base bg-slate-100 p-2 rounded-lg mb-4">
+                        ตอนที่ 2: ฝึกคัดพยัญชนะไทย (ထိုင်းဗျည်းအက္ခရာများကို လိုက်ရေးပါ)
+                    </h4>
+                    <div class="grid grid-cols-5 gap-3 text-center">
+                        <div class="border-2 border-slate-400 rounded-xl p-4">
+                            <div class="text-5xl font-bold text-slate-800 mb-2">ก</div>
+                            <div class="text-5xl font-bold text-slate-300 border-t border-dashed border-slate-300 pt-2">ก</div>
+                        </div>
+                        <div class="border-2 border-slate-400 rounded-xl p-4">
+                            <div class="text-5xl font-bold text-slate-800 mb-2">ข</div>
+                            <div class="text-5xl font-bold text-slate-300 border-t border-dashed border-slate-300 pt-2">ข</div>
+                        </div>
+                        <div class="border-2 border-slate-400 rounded-xl p-4">
+                            <div class="text-5xl font-bold text-slate-800 mb-2">ค</div>
+                            <div class="text-5xl font-bold text-slate-300 border-t border-dashed border-slate-300 pt-2">ค</div>
+                        </div>
+                        <div class="border-2 border-slate-400 rounded-xl p-4">
+                            <div class="text-5xl font-bold text-slate-800 mb-2">ง</div>
+                            <div class="text-5xl font-bold text-slate-300 border-t border-dashed border-slate-300 pt-2">ง</div>
+                        </div>
+                        <div class="border-2 border-slate-400 rounded-xl p-4">
+                            <div class="text-5xl font-bold text-slate-800 mb-2">ม</div>
+                            <div class="text-5xl font-bold text-slate-300 border-t border-dashed border-slate-300 pt-2">ม</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="text-center py-4 text-xs text-slate-400 font-semibold no-print">
+        สร้างเพื่อสนับสนุนการเรียนรู้ 2 ภาษา ไทย - เมียนมาร์ สำหรับเด็ก 🐘🦚
+    </footer>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // -------------------------------------------------------------
+        // 1. คลังข้อมูลภาษา UI (สลับภาษา ไทย <-> เมียนมาร์ ได้ทันที)
+        // -------------------------------------------------------------
+        let currentUILang = 'th'; // 'th' หรือ 'mm'
+
+        const uiTranslations = {
+            th: {
+                appTitle: "เรียนสนุก ไทย-เมียนมาร์",
+                appSubtitle: "สื่อการเรียนรู้ 2 ภาษาสำหรับเด็ก",
+                mascotName: "พี่ช้างใจดี",
+                listenBtn: "ฟังเสียง",
+                tabFlashcards: "บทเรียนบัตรคำ",
+                tabGame: "เกมทายเสียง-ภาพ",
+                tabTracing: "ฝึกเขียน ก-ฮ",
+                tabTeacher: "มุมคุณครู/ใบงาน",
+                tapToFlip: "แตะเพื่อพลิกดูคำแปล",
+                tapToBack: "แตะกลับด้าน",
+                speakNormal: "ฟังเสียง",
+                speakSlow: "ช้าๆ",
+                meaningLabel: "ความหมายภาษาเมียนมาร์",
+                pronounceLabel: "คำอ่านภาษาไทย (อักษรพม่า)",
+                listenAgain: "ฟังเสียงภาษาไทยอีกครั้ง",
+                prevBtn: "ก่อนหน้า",
+                nextBtn: "คำถัดไป",
+                gameInstruction: "กดปุ่มลำโพงเพื่อฟังเสียง แล้วเลือกรูปภาพให้ถูกต้อง!",
+                tapToHear: "กดฟังเสียง",
+                nextQuestionBtn: "ข้อถัดไป",
+                listenChar: "ฟังเสียงอ่าน",
+                traceHint: "ใช้นิ้วหรือเมาส์ลากเส้นตามรอยประ",
+                clearBoard: "ล้างกระดาน",
+                doneTracing: "เขียนเสร็จแล้ว! (+1 ⭐)",
+                teacherDashTitle: "📊 รายงานความก้าวหน้าและใบงานเสริม",
+                teacherDashSub: "สำหรับคุณครู อาสาสมัคร และผู้ปกครองใช้ติดตามผลหรือพิมพ์ใบงาน",
+                printBtn: "พิมพ์ใบงาน (Print / PDF)",
+                statStars: "ดาวที่สะสมได้",
+                statWords: "คำศัพท์ที่เปิดดู",
+                statQuiz: "ตอบคำถามถูกต้อง"
+            },
+            mm: {
+                appTitle: "ပျော်ရွှင်စွာ သင်ယူကြမယ်",
+                appSubtitle: "ကလေးများအတွက် ထိုင်း-မြန်မာ နှစ်ဘာသာ",
+                mascotName: "ကြင်နာတဲ့ ဆင်လေး",
+                listenBtn: "အသံနားထောင်ပါ",
+                tabFlashcards: "ဝေါဟာရ ကတ်ပြား",
+                tabGame: "အသံနှင့်ပုံ ဂိမ်း",
+                tabTracing: "စာရေးလေ့ကျင့်မယ်",
+                tabTeacher: "ဆရာများ/လေ့ကျင့်ခန်း",
+                tapToFlip: "ဘာသာပြန်ကြည့်ရန် နှိပ်ပါ",
+                tapToBack: "ပြန်လှည့်ရန် နှိပ်ပါ",
+                speakNormal: "နားထောင်ပါ",
+                speakSlow: "ဖြည်းဖြည်း",
+                meaningLabel: "မြန်မာဘာသာ အဓိပ္ပာယ်",
+                pronounceLabel: "ထိုင်းအသံထွက်",
+                listenAgain: "ထိုင်းအသံ ပြန်နားထောင်ပါ",
+                prevBtn: "ရှေ့သို့",
+                nextBtn: "နောက်တစ်ခု",
+                gameInstruction: "စပီကာခလုတ်ကိုနှိပ်ပြီး မှန်ကန်သောပုံကို ရွေးချယ်ပါ!",
+                tapToHear: "အသံနားထောင်ပါ",
+                nextQuestionBtn: "နောက်မေးခွန်း",
+                listenChar: "အသံထွက် နားထောင်ပါ",
+                traceHint: "အစက်လေးများအတိုင်း လက်ဖြင့်လိုက်ရေးပါ",
+                clearBoard: "ပြန်ဖျက်မည်",
+                doneTracing: "ရေးပြီးပါပြီ! (+1 ⭐)",
+                teacherDashTitle: "📊 သင်ယူမှု တိုးတက်မှုနှင့် လေ့ကျင့်ခန်းစာရွက်",
+                teacherDashSub: "ဆရာများနှင့် မိဘများအတွက် လေ့ကျင့်ခန်းစာရွက် ထုတ်ယူရန်",
+                printBtn: "စာရွက်ထုတ်မည် (Print / PDF)",
+                statStars: "ရရှိသော ကြယ်ပွင့်",
+                statWords: "လေ့လာပြီးသော စကားလုံး",
+                statQuiz: "မှန်ကန်သော အဖြေ"
+            }
+        };
+
+        // -------------------------------------------------------------
+        // 2. คลังข้อมูลบทเรียนบัตรคำศัพท์ (2 ภาษา ไทย - เมียนมาร์)
+        // -------------------------------------------------------------
+        const lessonCategories = [
+            {
+                id: 'greetings',
+                nameTh: 'ทักทาย',
+                nameMm: 'နှုတ်ဆက်ခြင်း',
+                icon: '👋',
+                words: [
+                    { thai: 'สวัสดี', roman: 'Sa-wat-dee', myanmar: 'မင်္ဂလာပါ', translit: 'ဆာဝါဒီ', emoji: '🙏' },
+                    { thai: 'ขอบคุณ', roman: 'Khop-khun', myanmar: 'ကျေးဇူးတင်ပါတယ်', translit: 'ခေါ့ပ်ခွန်', emoji: '💛' },
+                    { thai: 'ขอโทษ', roman: 'Kho-thot', myanmar: 'တောင်းပန်ပါတယ်', translit: 'ခေါ်ထို့တ်', emoji: '🙇' },
+                    { thai: 'สบายดีไหม', roman: 'Sa-bai-dee-mai', myanmar: 'နေကောင်းလား', translit: 'ဆာဘိုင်ဒီမိုင်', emoji: '😊' }
+                ]
+            },
+            {
+                id: 'numbers',
+                nameTh: 'ตัวเลข',
+                nameMm: 'နံပါတ်များ',
+                icon: '🔢',
+                words: [
+                    { thai: 'หนึ่ง', roman: 'Nueng (1)', myanmar: 'တစ် (၁)', translit: 'နင်', emoji: '1️⃣' },
+                    { thai: 'สอง', roman: 'Song (2)', myanmar: 'နှစ် (၂)', translit: 'ဆောင်', emoji: '2️⃣' },
+                    { thai: 'สาม', roman: 'Sam (3)', myanmar: 'သုံး (၃)', translit: 'ဆာမ်', emoji: '3️⃣' },
+                    { thai: 'สี่', roman: 'See (4)', myanmar: 'လေး (၄)', translit: 'ဆီ', emoji: '4️⃣' }
+                ]
+            },
+            {
+                id: 'food',
+                nameTh: 'ผลไม้และอาหาร',
+                nameMm: 'အစားအစာ',
+                icon: '🍎',
+                words: [
+                    { thai: 'มะม่วง', roman: 'Ma-muang', myanmar: 'သရက်သီး', translit: 'မမောင်', emoji: '🥭' },
+                    { thai: 'กล้วย', roman: 'Kluai', myanmar: 'ငှက်ပျောသီး', translit: 'ကလွယ်', emoji: '🍌' },
+                    { thai: 'ข้าว', roman: 'Khao', myanmar: 'ထမင်း', translit: 'ခေါက်', emoji: '🍚' },
+                    { thai: 'น้ำดื่ม', roman: 'Nam-duem', myanmar: 'သောက်ရေ', translit: 'နမ်းဒိုမ်', emoji: '🥤' }
+                ]
+            },
+            {
+                id: 'colors',
+                nameTh: 'สีต่างๆ',
+                nameMm: 'အရောင်များ',
+                icon: '🎨',
+                words: [
+                    { thai: 'สีแดง', roman: 'See-daeng', myanmar: 'အနီရောင်', translit: 'ဆီဒဲန်', emoji: '🔴' },
+                    { thai: 'สีเหลือง', roman: 'See-lueang', myanmar: 'အဝါရောင်', translit: 'ဆီလောင်', emoji: '🟡' },
+                    { thai: 'สีเขียว', roman: 'See-khiao', myanmar: 'အစိမ်းရောင်', translit: 'ဆီချေဝ်', emoji: '🟢' },
+                    { thai: 'สีฟ้า', roman: 'See-fa', myanmar: 'အပြာရောင်', translit: 'ဆီဖာ', emoji: '🔵' }
+                ]
+            }
+        ];
+
+        // คลังพยัญชนะสำหรับฝึกเขียน
+        const tracingChars = [
+            { char: 'ก', nameTh: 'ก ไก่ (กอ-ไก่)', nameMm: 'ကြက် (ကော်-ကိုင်)', emoji: '🐔', speak: 'กอ ไก่' },
+            { char: 'ข', nameTh: 'ข ไข่ (ขอ-ไข่)', nameMm: 'ကြက်ဥ (ခေါ်-ခိုင်)', emoji: '🥚', speak: 'ขอ ไข่' },
+            { char: 'ค', nameTh: 'ค ควาย (คอ-ควาย)', nameMm: 'ကျွဲ (ခေါ်-ခွိုင်း)', emoji: '🐃', speak: 'คอ ควาย' },
+            { char: 'ง', nameTh: 'ง งู (งอ-งู)', nameMm: 'မြွေ (ငေါ်-ငူ)', emoji: '🐍', speak: 'งอ งู' },
+            { char: 'ม', nameTh: 'ม ม้า (มอ-ม้า)', nameMm: 'မြင်း (မော်-မား)', emoji: '🐎', speak: 'มอ ม้า' }
+        ];
+
+        // -------------------------------------------------------------
+        // 3. สถานะของแอป (App State)
+        // -------------------------------------------------------------
+        let currentCategoryIdx = 0;
+        let currentCardIdx = 0;
+        let starsEarned = 0;
+        let viewedWordsSet = new Set(['0-0']);
+        let quizCorrectCount = 0;
+        let currentGameAnswer = null;
+        let currentTracingIdx = 0;
+        let currentMascotTextTh = "สวัสดีจ้า! เลือกหมวดหมู่ด้านล่างเพื่อเริ่มเรียนภาษาไทยกันเลย!";
+        let currentMascotTextMm = "မင်္ဂလာပါ! ထိုင်းစာစတင်သင်ယူရန် အောက်ပါခေါင်းစဉ်ကို ရွေးပါ!";
+
+        // -------------------------------------------------------------
+        // 4. ระบบเสียง (Web Speech API + Web Audio API Sound Effects)
+        // -------------------------------------------------------------
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSoundEffect(type) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+                if (type === 'success') {
+                    // เสียงติ๊งต่องสดใสเมื่อตอบถูก
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                } else if (type === 'error') {
+                    // เสียงทุ้มเบาๆ เมื่อตอบผิด
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(160, now + 0.25);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'pop') {
+                    // เสียงป๊อปน่ารักเวลาคลิก
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(450, now);
+                    osc.frequency.exponentialRampToValueAtTime(650, now + 0.08);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                }
+            } catch (e) {
+                console.log("Audio fallback:", e);
+            }
+        }
+
+        // บางเบราว์เซอร์ไม่เลือกเสียงไทยให้เองถ้าไม่ระบุ voice ตรงๆ
+        // และ voices มักโหลดเสร็จหลัง script จึงต้องเลือกใหม่ตอน onvoiceschanged
+        let thaiVoice = null;
+
+        function pickThaiVoice() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            thaiVoice = voices.find(v => v.lang === 'th-TH')
+                     || voices.find(v => v.lang && v.lang.replace('_', '-').startsWith('th'))
+                     || null;
+        }
+        pickThaiVoice();
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = pickThaiVoice;
+        }
+
+        function speakThai(text, rate = 0.95) {
+            playSoundEffect('pop');
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'th-TH';
+                utterance.rate = rate;
+                utterance.pitch = 1.1;
+                if (!thaiVoice) pickThaiVoice();
+                if (thaiVoice) utterance.voice = thaiVoice;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 5. การอัปเดตมาสคอตและคะแนนดาว
+        // -------------------------------------------------------------
+        function updateMascot(textTh, textMm, isHappy = false) {
+            currentMascotTextTh = textTh;
+            currentMascotTextMm = textMm;
+            const speechEl = document.getElementById('mascot-speech');
+            speechEl.textContent = currentUILang === 'th' ? textTh : textMm;
+
+            const avatar = document.getElementById('main-mascot-avatar');
+            if (isHappy) {
+                avatar.textContent = '🦚'; // นกยูงออกมาเต้นดีใจ
+                avatar.classList.remove('animate-mascot-happy');
+                void avatar.offsetWidth; // trigger reflow
+                avatar.classList.add('animate-mascot-happy');
+            } else {
+                avatar.textContent = '🐘';
+            }
+        }
+
+        function mascotGreet() {
+            playSoundEffect('success');
+            updateMascot(
+                "สู้ๆ นะคนเก่ง! มาฝึกพูดภาษาไทยด้วยกันเถอะ!",
+                "ကြိုးစားထားနော်! ထိုင်းစကား အတူတူ လေ့ကျင့်ကြမယ်!",
+                true
+            );
+            speakThai("สู้ๆ นะคนเก่ง");
+        }
+
+        function speakMascotMessage() {
+            speakThai(currentMascotTextTh, 0.95);
+        }
+
+        function addStars(amount) {
+            starsEarned += amount;
+            document.getElementById('star-count').textContent = starsEarned;
+            document.getElementById('teacher-star-stat').textContent = `${starsEarned} ⭐`;
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const totalWords = lessonCategories.reduce((sum, cat) => sum + cat.words.length, 0);
+            const wordPercent = (viewedWordsSet.size / totalWords) * 60;
+            const quizPercent = Math.min(quizCorrectCount * 8, 40);
+            const totalPercent = Math.min(Math.round(wordPercent + quizPercent), 100);
+
+            document.getElementById('progress-bar').style.width = `${totalPercent}%`;
+            document.getElementById('progress-text').textContent = `${totalPercent}%`;
+            document.getElementById('teacher-words-stat').textContent = `${viewedWordsSet.size} / ${totalWords} คำ`;
+            document.getElementById('teacher-quiz-stat').textContent = `${quizCorrectCount} ข้อ`;
+        }
+
+        // -------------------------------------------------------------
+        // 6. ระบบสลับภาษา UI (ไทย <-> เมียนมาร์)
+        // -------------------------------------------------------------
+        function toggleUILanguage() {
+            playSoundEffect('pop');
+            currentUILang = currentUILang === 'th' ? 'mm' : 'th';
+
+            // อัปเดตข้อความทุกจุดที่มี attribute data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (uiTranslations[currentUILang][key]) {
+                    el.textContent = uiTranslations[currentUILang][key];
+                }
+            });
+
+            // อัปเดตคำพูดมาสคอตและปุ่มหมวดหมู่
+            document.getElementById('mascot-speech').textContent =
+                currentUILang === 'th' ? currentMascotTextTh : currentMascotTextMm;
+
+            renderCategoryButtons();
+        }
+
+        // -------------------------------------------------------------
+        // 7. ระบบสลับแท็บ (Navigation Tabs)
+        // -------------------------------------------------------------
+        function switchTab(tabName) {
+            playSoundEffect('pop');
+
+            // ซ่อนทุก section
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+
+            // รีเซ็ตสไตล์ปุ่มแท็บทั้งหมด
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('bg-amber-400', 'text-slate-900', 'border-amber-500');
+                btn.classList.add('bg-white', 'text-slate-600', 'border-slate-200');
+            });
+
+            // ไฮไลต์แท็บที่เลือก
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.remove('bg-white', 'text-slate-600', 'border-slate-200');
+            activeBtn.classList.add('bg-amber-400', 'text-slate-900', 'border-amber-500');
+
+            // เรียกฟังก์ชันเริ่มต้นเฉพาะของแต่ละแท็บ
+            if (tabName === 'game' && !currentGameAnswer) {
+                generateGameQuestion();
+            } else if (tabName === 'tracing') {
+                setTimeout(resizeAndDrawTracingCanvas, 50);
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 8. ลอจิกแท็บ 1: บทเรียนบัตรคำศัพท์ (Flashcards)
+        // -------------------------------------------------------------
+        function renderCategoryButtons() {
+            const container = document.getElementById('category-buttons');
+            container.innerHTML = '';
+
+            lessonCategories.forEach((cat, idx) => {
+                const isSelected = idx === currentCategoryIdx;
+                const label = currentUILang === 'th' ? cat.nameTh : cat.nameMm;
+                const btn = document.createElement('button');
+                btn.className = `btn-kid px-4 py-2 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-2 border-2 transition ${
+                    isSelected
+                    ? 'bg-teal-500 text-white border-teal-600'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-teal-50'
+                }`;
+                btn.innerHTML = `<span>${cat.icon}</span><span class="myanmar-text">${label}</span>`;
+                btn.onclick = () => {
+                    playSoundEffect('pop');
+                    currentCategoryIdx = idx;
+                    currentCardIdx = 0;
+                    renderCategoryButtons();
+                    renderFlashcard();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderFlashcard() {
+            const cat = lessonCategories[currentCategoryIdx];
+            const word = cat.words[currentCardIdx];
+
+            // รีเซ็ตการ์ดให้หันด้านหน้าเสมอเมื่อเปลี่ยนคำ
+            document.getElementById('flashcard-element').classList.remove('flipped');
+
+            document.getElementById('card-counter').textContent = `${currentCardIdx + 1} / ${cat.words.length}`;
+            document.getElementById('card-emoji').textContent = word.emoji;
+            document.getElementById('card-thai').textContent = word.thai;
+            document.getElementById('card-roman').textContent = word.roman;
+            document.getElementById('card-myanmar').textContent = word.myanmar;
+            document.getElementById('card-myanmar-translit').textContent = word.translit;
+
+            // บันทึกความคืบหน้า
+            viewedWordsSet.add(`${currentCategoryIdx}-${currentCardIdx}`);
+            updateProgress();
+        }
+
+        function flipCard() {
+            playSoundEffect('pop');
+            const card = document.getElementById('flashcard-element');
+            card.classList.toggle('flipped');
+        }
+
+        function playCurrentCardAudio(rate) {
+            const word = lessonCategories[currentCategoryIdx].words[currentCardIdx];
+            speakThai(word.thai, rate);
+        }
+
+        function prevCard() {
+            const total = lessonCategories[currentCategoryIdx].words.length;
+            currentCardIdx = (currentCardIdx - 1 + total) % total;
+            renderFlashcard();
+            playCurrentCardAudio(0.95);
+        }
+
+        function nextCard() {
+            const total = lessonCategories[currentCategoryIdx].words.length;
+            currentCardIdx = (currentCardIdx + 1) % total;
+            renderFlashcard();
+            playCurrentCardAudio(0.95);
+        }
+
+        // -------------------------------------------------------------
+        // 9. ลอจิกแท็บ 2: เกมทายเสียง-ภาพ (Listening Game)
+        // -------------------------------------------------------------
+        function generateGameQuestion() {
+            // รวมคำศัพท์ทั้งหมดมาสุ่ม
+            const allWords = lessonCategories.flatMap(c => c.words);
+            const shuffled = [...allWords].sort(() => 0.5 - Math.random());
+            const options = shuffled.slice(0, 4);
+            currentGameAnswer = options[Math.floor(Math.random() * options.length)];
+
+            const grid = document.getElementById('game-options-grid');
+            grid.innerHTML = '';
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-kid bg-sky-50 hover:bg-sky-100 border-4 border-sky-200 rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-center gap-2 transition';
+                btn.innerHTML = `
+                    <span class="text-5xl sm:text-6xl">${opt.emoji}</span>
+                    <span class="text-sm sm:text-base font-bold text-slate-600 myanmar-text">${opt.myanmar}</span>
+                `;
+                btn.onclick = () => checkGameAnswer(opt, btn);
+                grid.appendChild(btn);
+            });
+
+            // เล่นเสียงคำถามอัตโนมัติ
+            setTimeout(() => playGameQuestionAudio(), 300);
+        }
+
+        function playGameQuestionAudio() {
+            if (currentGameAnswer) {
+                speakThai(currentGameAnswer.thai, 0.85);
+            }
+        }
+
+        function checkGameAnswer(selected, btnElement) {
+            if (selected.thai === currentGameAnswer.thai) {
+                // ตอบถูก!
+                playSoundEffect('success');
+                btnElement.classList.remove('bg-sky-50', 'border-sky-200');
+                btnElement.classList.add('bg-emerald-200', 'border-emerald-500');
+
+                quizCorrectCount++;
+                addStars(2);
+                updateMascot(
+                    `เก่งมาก! คำนี้คือ "${selected.thai}" รับไปเลย 2 ดาว!`,
+                    `တော်လိုက်တာ! ဒါက "${selected.thai}" ပါ ကြယ် ၂ ပွင့် ရရှိပါတယ်!`,
+                    true
+                );
+
+                // ไปข้อถัดไปอัตโนมัติใน 1.5 วินาที
+                setTimeout(() => generateGameQuestion(), 1500);
+            } else {
+                // ตอบผิด
+                playSoundEffect('error');
+                btnElement.classList.add('animate-shake', 'bg-rose-100', 'border-rose-400');
+                setTimeout(() => btnElement.classList.remove('animate-shake'), 400);
+                updateMascot(
+                    "ยังไม่ใช่น้า ลองกดฟังเสียงอีกครั้งแล้วเลือกใหม่นะ!",
+                    "မဟုတ်သေးဘူးနော် အသံပြန်နားထောင်ပြီး ထပ်ရွေးကြည့်ပါ!",
+                    false
+                );
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 10. ลอจิกแท็บ 3: กระดานฝึกเขียนตามรอยประ (Responsive Canvas)
+        // -------------------------------------------------------------
+        const canvas = document.getElementById('tracing-canvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+
+        function renderTracingSelector() {
+            const container = document.getElementById('tracing-char-selector');
+            container.innerHTML = '';
+            tracingChars.forEach((item, idx) => {
+                const isSelected = idx === currentTracingIdx;
+                const btn = document.createElement('button');
+                btn.className = `btn-kid w-12 h-12 sm:w-14 sm:h-14 rounded-2xl font-extrabold text-2xl border-2 ${
+                    isSelected
+                    ? 'bg-sky-500 text-white border-sky-600'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50'
+                }`;
+                btn.textContent = item.char;
+                btn.onclick = () => {
+                    playSoundEffect('pop');
+                    currentTracingIdx = idx;
+                    renderTracingSelector();
+                    updateTracingInfo();
+                    resizeAndDrawTracingCanvas();
+                    playTracingAudio();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function updateTracingInfo() {
+            const item = tracingChars[currentTracingIdx];
+            document.getElementById('trace-emoji').textContent = item.emoji;
+            document.getElementById('trace-title').textContent = item.nameTh;
+            document.getElementById('trace-myanmar').textContent = item.nameMm;
+        }
+
+        function playTracingAudio() {
+            const item = tracingChars[currentTracingIdx];
+            speakThai(item.speak, 0.85);
+        }
+
+        function resizeAndDrawTracingCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            drawGuideCharacter();
+        }
+
+        function drawGuideCharacter() {
+            const char = tracingChars[currentTracingIdx].char;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // วาดเส้นบรรทัดช่วยเขียน
+            ctx.strokeStyle = '#E2E8F0';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath();
+            ctx.moveTo(20, canvas.height * 0.2);
+            ctx.lineTo(canvas.width - 20, canvas.height * 0.2);
+            ctx.moveTo(20, canvas.height * 0.8);
+            ctx.lineTo(canvas.width - 20, canvas.height * 0.8);
+            ctx.stroke();
+
+            // วาดตัวอักษรขนาดใหญ่ตรงกลางเป็นรอยประ
+            ctx.setLineDash([]);
+            const fontSize = Math.min(canvas.width, canvas.height) * 0.68;
+            ctx.font = `bold ${fontSize}px 'Sarabun', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // สีพื้นตัวอักษรจางๆ
+            ctx.fillStyle = '#E0F2FE';
+            ctx.fillText(char, canvas.width / 2, canvas.height / 2 + 10);
+
+            // เส้นขอบรอยประ
+            ctx.strokeStyle = '#38BDF8';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 8]);
+            ctx.strokeText(char, canvas.width / 2, canvas.height / 2 + 10);
+            ctx.setLineDash([]);
+        }
+
+        function clearTracingCanvas() {
+            playSoundEffect('pop');
+            drawGuideCharacter();
+        }
+
+        function finishTracing() {
+            playSoundEffect('success');
+            addStars(1);
+            const char = tracingChars[currentTracingIdx].char;
+            updateMascot(
+                `ยอดเยี่ยม! คัดตัว "${char}" ได้สวยงามมาก รับไป 1 ดาว!`,
+                `အရမ်းကောင်းတယ်! "${char}" ကို လှလှပပ ရေးနိုင်ခဲ့ပြီ ကြယ် ၁ ပွင့် ရရှိပါတယ်!`,
+                true
+            );
+            speakThai(`เก่งมาก ${tracingChars[currentTracingIdx].speak}`);
+        }
+
+        // รองรับทั้งเมาส์และหน้าจอสัมผัส (Mouse & Touch Events)
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function startDraw(e) {
+            isDrawing = true;
+            const pos = getPointerPos(e);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+            ctx.strokeStyle = '#F59E0B'; // สีส้มอำพันสดใสเวลาเด็กลากเส้น
+            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+        }
+
+        function moveDraw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const pos = getPointerPos(e);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+        }
+
+        function endDraw() {
+            isDrawing = false;
+        }
+
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
+
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        canvas.addEventListener('touchmove', moveDraw, { passive: false });
+        canvas.addEventListener('touchend', endDraw);
+
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('section-tracing').classList.contains('hidden')) {
+                resizeAndDrawTracingCanvas();
+            }
+        });
+
+        // -------------------------------------------------------------
+        // 11. เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+        // -------------------------------------------------------------
+        window.onload = function() {
+            renderCategoryButtons();
+            renderFlashcard();
+            renderTracingSelector();
+            updateTracingInfo();
+            updateProgress();
+        };
+    </script>
 </body>
 </html>
