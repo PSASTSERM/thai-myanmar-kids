@@ -50,44 +50,76 @@ AUDIO_DIR = os.path.join(ROOT, 'audio')
 # 1. อ่านคำศัพท์ออกจาก index.html เพื่อไม่ให้ข้อมูลสองที่หลุดจากกัน
 # --------------------------------------------------------------------------
 def read_corpus(html):
-    block = re.search(r'const lessonCategories = \[(.*?)\n        \];', html, re.S)
-    if not block:
-        sys.exit('หา lessonCategories ใน index.html ไม่เจอ')
-    words = re.findall(r"\{ thai: '([^']+)'", block.group(1))
+    """อ่านทุกข้อความที่แอปจะสั่งอ่านออกเสียง ตรงจาก index.html
 
-    block = re.search(r'const tracingChars = \[(.*?)\n        \];', html, re.S)
-    if not block:
-        sys.exit('หา tracingChars ใน index.html ไม่เจอ')
-    chars = re.findall(r"\{ char: '([^']+)'.*?speak: '([^']+)' \}", block.group(1))
+    เลี่ยงการ copy word list มาไว้สองที่ ส่วนข้อความที่เป็น template literal
+    (มี ${...} แทรก) ประกอบขึ้นจากข้อมูลจริง แล้ว verify ว่า template ยังตรงกับ
+    ในหน้าเว็บ ถ้าไม่ตรงจะหยุดทันที แทนที่จะเรนเดอร์ไฟล์ที่ไม่มีใครเรียกใช้
+    """
+    def block(name):
+        m = re.search(r'const ' + name + r' = \[(.*?)\n        \];', html, re.S)
+        if not m:
+            sys.exit(f'หา {name} ใน index.html ไม่เจอ')
+        return m.group(1)
 
-    if not words or not chars:
-        sys.exit('อ่านคำศัพท์ออกมาได้ไม่ครบ')
-
-    # ประโยคมาสคอต: ยืนยันว่าข้อความในสคริปต์นี้ยังตรงกับในหน้าเว็บจริง
     def verify(snippet, label):
         if snippet not in html:
             sys.exit(f'ข้อความ "{label}" ไม่ตรงกับ index.html แล้ว - แก้สคริปต์ก่อนรัน')
 
-    greet_all = 'สู้ๆ นะคนเก่ง! มาฝึกพูดภาษาไทยด้วยกันเถอะ!'
-    greet_short = 'สู้ๆ นะคนเก่ง'
-    opening = 'สวัสดีจ้า! เลือกหมวดหมู่ด้านล่างเพื่อเริ่มเรียนภาษาไทยกันเลย!'
-    wrong = 'ยังไม่ใช่น้า ลองกดฟังเสียงอีกครั้งแล้วเลือกใหม่นะ!'
-    for s, label in [(greet_all, 'มาสคอตทักทาย'), (greet_short, 'มาสคอตทักทายสั้น'),
-                     (opening, 'ข้อความเปิดแอป'), (wrong, 'ตอบผิด')]:
-        verify(s, label)
-    verify('เก่งมาก! คำนี้คือ "${selected.thai}" รับไปเลย 2 ดาว!', 'ตอบถูก')
-    verify('ยอดเยี่ยม! คัดตัว "${char}" ได้สวยงามมาก รับไป 1 ดาว!', 'เขียนเสร็จ')
-    verify('เก่งมาก ${tracingChars[currentTracingIdx].speak}', 'ชมตอนเขียนเสร็จ')
+    vocab = block('vocabularyDatabase')
+    words = re.findall(r"\{ thai: '([^']+)'", vocab)
+    examples = re.findall(r"exTh: '([^']+)'", vocab)
 
-    # (ข้อความ, ต้องมีเสียงช้าไหม)
-    corpus = [(w, True) for w in words]                       # คำศัพท์ + ปุ่มเต่า
-    corpus += [(speak, True) for _, speak in chars]            # ชื่อพยัญชนะ
-    corpus += [(opening, False), (greet_all, False),
-               (greet_short, False), (wrong, False)]
-    corpus += [(f'เก่งมาก! คำนี้คือ "{w}" รับไปเลย 2 ดาว!', False) for w in words]
-    corpus += [(f'ยอดเยี่ยม! คัดตัว "{c}" ได้สวยงามมาก รับไป 1 ดาว!', False)
-               for c, _ in chars]
+    chars = re.findall(r"\{ char: '([^']+)'.*?speak: '([^']+)'", block('tracingChars'))
+    sentences = [re.findall(r"'([^']+)'", m) for m in
+                 re.findall(r'words: \[([^\]]+)\]', block('sentenceExercises'))]
+    stickers = re.findall(r"\{ id: '[^']+', cost: (\d+), nameTh: '([^']+)'",
+                          block('stickerRewards'))
+
+    if not (words and examples and chars and sentences and stickers):
+        sys.exit('อ่านข้อมูลออกมาได้ไม่ครบ')
+    if len(words) != len(examples):
+        sys.exit(f'คำศัพท์ {len(words)} คำ แต่ประโยคตัวอย่าง {len(examples)} ประโยค')
+
+    opening = ('สวัสดีจ้า! เลือกกิจกรรมด้านล่างเพื่อสนุกกับการเรียนภาษาไทย-'
+               'เมียนมาร์กันเลย!')
+    greet = 'เก่งมากเลยคนเก่ง! สะสมดาวไปแลกสติกเกอร์สวยๆ กันนะ!'
+    greet_short = 'เก่งมากเลยคนเก่ง'
+    sent_wrong = 'ยังเรียงไม่ถูกนะจ๊ะ ลองกดฟังเสียงประโยคตัวอย่างแล้วเรียงใหม่ดูนะ!'
+    pairs_done = 'จับคู่ครบทั้ง 4 คู่แล้ว เก่งมากๆ รับ 3 ดาว!'
+    reset_done = 'รีเซ็ตข้อมูลเรียบร้อยแล้ว เริ่มต้นสะสมดาวกันใหม่นะ!'
+    for s, label in [(opening, 'ข้อความเปิดแอป'), (greet, 'มาสคอตทักทาย'),
+                     (greet_short, 'มาสคอตทักทายสั้น'), (sent_wrong, 'เรียงประโยคผิด'),
+                     (pairs_done, 'จับคู่ครบ'), (reset_done, 'รีเซ็ตเสร็จ')]:
+        verify(s, label)
+    verify('''สุดยอด! เรียงประโยค "${item.words.join(' ')}" ได้ถูกต้อง รับ 3 ดาว!''',
+           'เรียงประโยคถูก')
+    verify('ถูกต้อง! "${item.thai}" รับไป 2 ดาว!', 'จับคู่ถูก')
+    verify('ลายมือสวยมาก! คัดตัว "${c}" สำเร็จ รับไป 2 ดาว!', 'คัดลายมือเสร็จ')
+    verify('เย้! ปลดล็อกสติกเกอร์ "${st.nameTh}" สำเร็จแล้ว!', 'ปลดล็อกสติกเกอร์')
+    verify('ดาวไม่พอจ้า ต้องใช้ ${st.cost} ดาว ไปเล่นเกมสะสมดาวเพิ่มกันเถอะ!',
+           'ดาวไม่พอ')
+    verify('speakThai(`เก่งมาก ${tracingChars[currentTracingIdx].speak}`)',
+           'ชมตอนคัดเสร็จ')
+
+    # (ข้อความ, ต้องมีเสียงช้าไหม) - ปุ่มเต่ามีแค่ที่บัตรคำศัพท์กับตัวอักษร
+    corpus = [(w, True) for w in words]
+    corpus += [(e, False) for e in examples]
+    corpus += [(speak, True) for _, speak in chars]
     corpus += [(f'เก่งมาก {speak}', False) for _, speak in chars]
+    corpus += [(' '.join(s), False) for s in sentences]          # อ่านทั้งประโยค
+    corpus += [(w, False) for s in sentences for w in s]         # อ่านคำเดี่ยวในคลัง
+    corpus += [(opening, False), (greet, False), (greet_short, False),
+               (sent_wrong, False), (pairs_done, False), (reset_done, False)]
+    corpus += [(f'สุดยอด! เรียงประโยค "{" ".join(s)}" ได้ถูกต้อง รับ 3 ดาว!', False)
+               for s in sentences]
+    corpus += [(f'ถูกต้อง! "{w}" รับไป 2 ดาว!', False) for w in words]
+    corpus += [(f'ลายมือสวยมาก! คัดตัว "{c}" สำเร็จ รับไป 2 ดาว!', False)
+               for c, _ in chars]
+    corpus += [(f'เย้! ปลดล็อกสติกเกอร์ "{name}" สำเร็จแล้ว!', False)
+               for _, name in stickers]
+    corpus += [(f'ดาวไม่พอจ้า ต้องใช้ {cost} ดาว ไปเล่นเกมสะสมดาวเพิ่มกันเถอะ!', False)
+               for cost, _ in stickers]
 
     seen, unique = set(), []
     for text, slow in corpus:
