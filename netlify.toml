@@ -1,0 +1,22 @@
+# เว็บนี้เป็น static ล้วน ไม่ต้อง build - ชี้ publish ไปที่ root พอ
+[build]
+  publish = "."
+
+# ไฟล์เสียงตั้งชื่อจาก hash ของข้อความ เนื้อหาในแต่ละชื่อจึงไม่มีวันเปลี่ยน
+# แคชยาวได้เต็มที่ เปิดครั้งที่สองแทบไม่ต้องโหลดใหม่
+[[headers]]
+  for = "/audio/*.m4a"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# ส่วนหน้าเว็บกับ manifest เปลี่ยนทุกครั้งที่ push ต้องให้เบราว์เซอร์ถามเซิร์ฟเวอร์เสมอ
+# ไม่งั้นเด็กจะยังเห็นเวอร์ชันเก่าหลังอัปเดต
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/audio/manifest.json"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
