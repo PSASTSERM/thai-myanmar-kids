@@ -1,8 +1,10 @@
 # เรียนสนุก ไทย-เมียนมาร์ 🐘🦚
 
+[![Netlify Status](https://api.netlify.com/api/v1/badges/f14d95e4-6482-48a6-96a0-655ea21bf7f5/deploy-status)](https://app.netlify.com/projects/thai-myanmar-kids/deploys)
+
 เว็บแอปเรียนภาษาไทยสำหรับเด็กพูดภาษาพม่า — ไฟล์เดียว ไม่ต้อง build ไม่ต้องมี server
 
-**เปิดใช้งานจริง:** https://psastserm.github.io/thai-myanmar-kids/
+**เปิดใช้งานจริง:** https://thai-myanmar-kids.netlify.app/
 
 ## สิ่งที่มีในแอป
 
