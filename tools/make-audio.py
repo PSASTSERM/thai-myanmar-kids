@@ -52,82 +52,102 @@ AUDIO_DIR = os.path.join(ROOT, 'audio')
 def read_corpus(html):
     """อ่านทุกข้อความที่แอปจะสั่งอ่านออกเสียง ตรงจาก index.html
 
-    เลี่ยงการ copy word list มาไว้สองที่ ส่วนข้อความที่เป็น template literal
-    (มี ${...} แทรก) ประกอบขึ้นจากข้อมูลจริง แล้ว verify ว่า template ยังตรงกับ
-    ในหน้าเว็บ ถ้าไม่ตรงจะหยุดทันที แทนที่จะเรนเดอร์ไฟล์ที่ไม่มีใครเรียกใช้
+    ข้อมูลชุดนี้มีฟังก์ชันอยู่ข้างใน (getWords, getTh ขึ้นกับเพศและชื่อเด็ก) จึงอ่าน
+    ด้วย regex ไม่ได้ ต้องประเมินด้วย JavaScript จริง - ใช้ jsc ที่ติดมากับ macOS
+
+    ข้อความที่แทรกชื่อเด็ก (เช่น "ผมชื่อ ... ครับ") pre-render ไม่ได้เพราะชื่อเป็น
+    ของแต่ละคน จึงคัดออกด้วย sentinel แล้วปล่อยให้ fallback เป็นเสียงเบราว์เซอร์
     """
-    def block(name):
-        m = re.search(r'const ' + name + r' = \[(.*?)\n        \];', html, re.S)
+    JSC = ('/System/Library/Frameworks/JavaScriptCore.framework/'
+           'Versions/A/Helpers/jsc')
+    if not os.path.exists(JSC):
+        sys.exit('ต้องมี jsc (ติดมากับ macOS) เพื่ออ่านข้อมูลที่เป็นฟังก์ชัน')
+
+    def literal(name):
+        m = re.search(r'(const ' + name + r' = [\[{].*?\n        \];)', html, re.S)
         if not m:
             sys.exit(f'หา {name} ใน index.html ไม่เจอ')
         return m.group(1)
 
-    def verify(snippet, label):
-        if snippet not in html:
-            sys.exit(f'ข้อความ "{label}" ไม่ตรงกับ index.html แล้ว - แก้สคริปต์ก่อนรัน')
+    SENTINEL = '@@NAME@@'
+    enumerator = '\n'.join([
+        literal('curriculumLevels'),
+        literal('qaBank'),
+        literal('sentenceBank'),
+        literal('tracingVerbsList'),
+        '''
+        var out = [];
+        function add(text, slow) {
+            if (typeof text === 'string' && text.trim()) out.push([text, !!slow]);
+        }
+        var users = [
+            { gender: 'male',   name: 'SENTINEL_NAME' },
+            { gender: 'female', name: 'SENTINEL_NAME' }
+        ];
 
-    vocab = block('vocabularyDatabase')
-    words = re.findall(r"\{ thai: '([^']+)'", vocab)
-    examples = re.findall(r"exTh: '([^']+)'", vocab)
+        // บัตรคำศัพท์ + ควิซเสียง: มีปุ่มเต่า จึงต้องมีไฟล์ช้าด้วย
+        curriculumLevels.forEach(function (lv) {
+            lv.categories.forEach(function (cat) {
+                cat.words.forEach(function (w) {
+                    add(w.thaiMale, true);
+                    add(w.thaiFemale, true);
+                });
+            });
+        });
 
-    chars = re.findall(r"\{ char: '([^']+)'.*?speak: '([^']+)'", block('tracingChars'))
-    sentences = [re.findall(r"'([^']+)'", m) for m in
-                 re.findall(r'words: \[([^\]]+)\]', block('sentenceExercises'))]
-    stickers = re.findall(r"\{ id: '[^']+', cost: (\d+), nameTh: '([^']+)'",
-                          block('stickerRewards'))
+        // ถาม-ตอบ: คำถามมีปุ่มเต่า ส่วนคำตอบอ่านความเร็วปกติ
+        qaBank.forEach(function (q) {
+            add(q.qTh, true);
+            (q.options || []).forEach(function (opt) {
+                users.forEach(function (u) { add(opt.getTh(u), false); });
+            });
+        });
 
-    if not (words and examples and chars and sentences and stickers):
-        sys.exit('อ่านข้อมูลออกมาได้ไม่ครบ')
-    if len(words) != len(examples):
-        sys.exit(f'คำศัพท์ {len(words)} คำ แต่ประโยคตัวอย่าง {len(examples)} ประโยค')
+        // เรียงประโยค: อ่านทั้งประโยค และอ่านทีละคำตอนกดคำในคลังคำ
+        sentenceBank.forEach(function (sb) {
+            users.forEach(function (u) {
+                var words = sb.getWords(u);
+                add(words.join(' '), false);
+                words.forEach(function (w) { add(w, false); });
+            });
+        });
 
-    opening = ('สวัสดีจ้า! เลือกกิจกรรมด้านล่างเพื่อสนุกกับการเรียนภาษาไทย-'
-               'เมียนมาร์กันเลย!')
-    greet = 'เก่งมากเลยคนเก่ง! สะสมดาวไปแลกสติกเกอร์สวยๆ กันนะ!'
-    greet_short = 'เก่งมากเลยคนเก่ง'
-    sent_wrong = 'ยังเรียงไม่ถูกนะจ๊ะ ลองกดฟังเสียงประโยคตัวอย่างแล้วเรียงใหม่ดูนะ!'
-    pairs_done = 'จับคู่ครบทั้ง 4 คู่แล้ว เก่งมากๆ รับ 3 ดาว!'
-    reset_done = 'รีเซ็ตข้อมูลเรียบร้อยแล้ว เริ่มต้นสะสมดาวกันใหม่นะ!'
-    for s, label in [(opening, 'ข้อความเปิดแอป'), (greet, 'มาสคอตทักทาย'),
-                     (greet_short, 'มาสคอตทักทายสั้น'), (sent_wrong, 'เรียงประโยคผิด'),
-                     (pairs_done, 'จับคู่ครบ'), (reset_done, 'รีเซ็ตเสร็จ')]:
-        verify(s, label)
-    verify('''สุดยอด! เรียงประโยค "${item.words.join(' ')}" ได้ถูกต้อง รับ 3 ดาว!''',
-           'เรียงประโยคถูก')
-    verify('ถูกต้อง! "${item.thai}" รับไป 2 ดาว!', 'จับคู่ถูก')
-    verify('ลายมือสวยมาก! คัดตัว "${c}" สำเร็จ รับไป 2 ดาว!', 'คัดลายมือเสร็จ')
-    verify('เย้! ปลดล็อกสติกเกอร์ "${st.nameTh}" สำเร็จแล้ว!', 'ปลดล็อกสติกเกอร์')
-    verify('ดาวไม่พอจ้า ต้องใช้ ${st.cost} ดาว ไปเล่นเกมสะสมดาวเพิ่มกันเถอะ!',
-           'ดาวไม่พอ')
-    verify('speakThai(`เก่งมาก ${tracingChars[currentTracingIdx].speak}`)',
-           'ชมตอนคัดเสร็จ')
+        // ฝึกคัดคำกริยา
+        tracingVerbsList.forEach(function (v) { add(v.word, false); });
 
-    # (ข้อความ, ต้องมีเสียงช้าไหม) - ปุ่มเต่ามีแค่ที่บัตรคำศัพท์กับตัวอักษร
-    corpus = [(w, True) for w in words]
-    corpus += [(e, False) for e in examples]
-    corpus += [(speak, True) for _, speak in chars]
-    corpus += [(f'เก่งมาก {speak}', False) for _, speak in chars]
-    corpus += [(' '.join(s), False) for s in sentences]          # อ่านทั้งประโยค
-    corpus += [(w, False) for s in sentences for w in s]         # อ่านคำเดี่ยวในคลัง
-    corpus += [(opening, False), (greet, False), (greet_short, False),
-               (sent_wrong, False), (pairs_done, False), (reset_done, False)]
-    corpus += [(f'สุดยอด! เรียงประโยค "{" ".join(s)}" ได้ถูกต้อง รับ 3 ดาว!', False)
-               for s in sentences]
-    corpus += [(f'ถูกต้อง! "{w}" รับไป 2 ดาว!', False) for w in words]
-    corpus += [(f'ลายมือสวยมาก! คัดตัว "{c}" สำเร็จ รับไป 2 ดาว!', False)
-               for c, _ in chars]
-    corpus += [(f'เย้! ปลดล็อกสติกเกอร์ "{name}" สำเร็จแล้ว!', False)
-               for _, name in stickers]
-    corpus += [(f'ดาวไม่พอจ้า ต้องใช้ {cost} ดาว ไปเล่นเกมสะสมดาวเพิ่มกันเถอะ!', False)
-               for cost, _ in stickers]
+        print(JSON.stringify(out));
+        '''.replace('SENTINEL_NAME', SENTINEL),
+    ])
 
-    seen, unique = set(), []
-    for text, slow in corpus:
-        if text in seen:
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, 'enum.js')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(enumerator)
+        res = subprocess.run([JSC, path], capture_output=True, text=True)
+        if res.returncode != 0 or not res.stdout.strip():
+            sys.exit(f'ประเมินข้อมูลด้วย jsc ไม่สำเร็จ: {res.stderr[:300]}')
+        pairs = json.loads(res.stdout.strip().split('\n')[-1])
+
+    skipped = [t for t, _ in pairs if SENTINEL in t]
+    corpus, seen = [], {}
+    for text, slow in pairs:
+        if SENTINEL in text:
             continue
-        seen.add(text)
-        unique.append((text, slow))
-    return unique, len(words), len(chars)
+        if text in seen:
+            # ข้อความเดียวกันอาจถูกเรียกหลายที่ เอาแบบที่ต้องมีไฟล์ช้าไว้ก่อน
+            if slow and not corpus[seen[text]][1]:
+                corpus[seen[text]] = (text, True)
+            continue
+        seen[text] = len(corpus)
+        corpus.append((text, slow))
+
+    n_words = sum(len(c['words']) for lv in [] for c in [])  # นับจาก literal แทน
+    n_words = len(re.findall(r"thaiMale: '", html))
+    n_verbs = len(re.findall(r"\{ id: 'v\d+', word: '", html))
+    if skipped:
+        print(f'ข้ามข้อความที่แทรกชื่อเด็ก {len(skipped)} รายการ '
+              f'(ใช้เสียงเบราว์เซอร์แทน) เช่น {skipped[0][:40]}')
+    return corpus, n_words, n_verbs
 
 
 # --------------------------------------------------------------------------
@@ -228,7 +248,7 @@ def main():
     corpus, n_words, n_chars = read_corpus(html)
     n_files = sum(2 if slow else 1 for _, slow in corpus)
 
-    print(f'คำศัพท์ {n_words} คำ, พยัญชนะ {n_chars} ตัว, ข้อความทั้งหมด {len(corpus)} รายการ')
+    print(f'คำศัพท์ {n_words} คำ (แยกชาย/หญิง), คำกริยาฝึกคัด {n_chars} คำ, ข้อความทั้งหมด {len(corpus)} รายการ')
     print(f'จะได้ไฟล์เสียง {n_files} ไฟล์')
     if engine == 'say':
         print(f'engine: say (macOS) เสียง {SAY_VOICE} -> .m4a\n')
