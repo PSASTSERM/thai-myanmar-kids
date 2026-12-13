@@ -39,7 +39,8 @@ AZURE_SLOW_RATE = '-35%'     # ปุ่มเต่า: ช้าลงแบ�
 AZURE_FORMAT = 'audio-24khz-48kbitrate-mono-mp3'
 
 SAY_VOICE = 'Kanya'          # เสียงไทยที่ติดมากับ macOS
-SAY_SLOW_WPM = 110           # ปุ่มเต่า (ปกติปล่อยให้ say ใช้ความเร็ว default)
+SAY_NORMAL_WPM = 150         # ช้ากว่าปกติเล็กน้อย ให้เด็กฟังทัน
+SAY_SLOW_WPM = 110           # สำรองไว้เผื่อมีปุ่มฟังช้าในอนาคต
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HTML = os.path.join(ROOT, 'index.html')
@@ -50,104 +51,57 @@ AUDIO_DIR = os.path.join(ROOT, 'audio')
 # 1. อ่านคำศัพท์ออกจาก index.html เพื่อไม่ให้ข้อมูลสองที่หลุดจากกัน
 # --------------------------------------------------------------------------
 def read_corpus(html):
-    """อ่านทุกข้อความที่แอปจะสั่งอ่านออกเสียง ตรงจาก index.html
+    """อ่านทุกข้อความภาษาไทยที่แอปจะสั่งอ่านออกเสียง ตรงจาก index.html
 
-    ข้อมูลชุดนี้มีฟังก์ชันอยู่ข้างใน (getWords, getTh ขึ้นกับเพศและชื่อเด็ก) จึงอ่าน
-    ด้วย regex ไม่ได้ ต้องประเมินด้วย JavaScript จริง - ใช้ jsc ที่ติดมากับ macOS
+    ข้อความภาษาพม่าเรนเดอร์ด้วย say ไม่ได้ เพราะ macOS ไม่มีเสียงภาษาพม่า
+    ปุ่มฟังภาษาพม่าจึงยังต้องพึ่งเสียงสังเคราะห์ของเครื่องผู้ใช้ต่อไป
 
-    ข้อความที่แทรกชื่อเด็ก (เช่น "ผมชื่อ ... ครับ") pre-render ไม่ได้เพราะชื่อเป็น
-    ของแต่ละคน จึงคัดออกด้วย sentinel แล้วปล่อยให้ fallback เป็นเสียงเบราว์เซอร์
+    ข้อความบทสนทนาเปลี่ยนคำลงท้ายและสรรพนามตามเพศของเด็ก จึงประกอบไว้ทั้งสองแบบ
     """
-    JSC = ('/System/Library/Frameworks/JavaScriptCore.framework/'
-           'Versions/A/Helpers/jsc')
-    if not os.path.exists(JSC):
-        sys.exit('ต้องมี jsc (ติดมากับ macOS) เพื่ออ่านข้อมูลที่เป็นฟังก์ชัน')
+    def verify(snippet, label):
+        if snippet not in html:
+            sys.exit(f'ข้อความ "{label}" ไม่ตรงกับ index.html แล้ว - แก้สคริปต์ก่อนรัน')
 
-    def literal(name):
-        m = re.search(r'(const ' + name + r' = [\[{].*?\n        \];)', html, re.S)
-        if not m:
-            sys.exit(f'หา {name} ใน index.html ไม่เจอ')
-        return m.group(1)
+    words = re.findall(r"soundTh: '([^']+)'", html)
+    tracing = re.findall(r"\{ word: '([^']+)', my:", html)
+    if not words or not tracing:
+        sys.exit('อ่านคำศัพท์หรือคำฝึกคัดออกมาไม่ได้')
 
-    SENTINEL = '@@NAME@@'
-    enumerator = '\n'.join([
-        literal('curriculumLevels'),
-        literal('qaBank'),
-        literal('sentenceBank'),
-        literal('tracingVerbsList'),
-        '''
-        var out = [];
-        function add(text, slow) {
-            if (typeof text === 'string' && text.trim()) out.push([text, !!slow]);
-        }
-        var users = [
-            { gender: 'male',   name: 'SENTINEL_NAME' },
-            { gender: 'female', name: 'SENTINEL_NAME' }
-        ];
+    fixed = [
+        'เลือกโปรไฟล์ของคุณเพื่อเริ่มเรียนรู้เลยค่ะ',
+        'ยอดเยี่ยมมากค่ะ ลายมือสวยมาก',
+        'ถูกต้องแล้วค่ะ เก่งมาก',
+        'ยังไม่ถูกต้อง ลองใหม่อีกครั้งนะคะ',
+    ]
+    for s in fixed:
+        verify(s, s[:24])
 
-        // บัตรคำศัพท์ + ควิซเสียง: มีปุ่มเต่า จึงต้องมีไฟล์ช้าด้วย
-        curriculumLevels.forEach(function (lv) {
-            lv.categories.forEach(function (cat) {
-                cat.words.forEach(function (w) {
-                    add(w.thaiMale, true);
-                    add(w.thaiFemale, true);
-                });
-            });
-        });
+    verify('สวัสดี${politeEnding} วันนี้ทานข้าวหรือยัง${politeEnding}?', 'พี่ช้างทักทาย')
+    verify('ทานแล้ว${politeEnding} ขอบคุณ${politeEnding}', 'คำตอบที่ 1')
+    verify('ยังไม่ได้ทาน${politeEnding} กำลังหิวเลย${politeEnding}', 'คำตอบที่ 2')
+    verify('${pronoun}ดื่มน้ำแล้ว${politeEnding}', 'คำตอบที่ 3')
 
-        // ถาม-ตอบ: คำถามมีปุ่มเต่า ส่วนคำตอบอ่านความเร็วปกติ
-        qaBank.forEach(function (q) {
-            add(q.qTh, true);
-            (q.options || []).forEach(function (opt) {
-                users.forEach(function (u) { add(opt.getTh(u), false); });
-            });
-        });
+    dialogue = []
+    for polite, pron in (('ครับ', 'ผม'), ('ค่ะ', 'หนู')):
+        dialogue += [
+            f'สวัสดี{polite} วันนี้ทานข้าวหรือยัง{polite}?',
+            f'ทานแล้ว{polite} ขอบคุณ{polite}',
+            f'ยังไม่ได้ทาน{polite} กำลังหิวเลย{polite}',
+            f'{pron}ดื่มน้ำแล้ว{polite}',
+        ]
 
-        // เรียงประโยค: อ่านทั้งประโยค และอ่านทีละคำตอนกดคำในคลังคำ
-        sentenceBank.forEach(function (sb) {
-            users.forEach(function (u) {
-                var words = sb.getWords(u);
-                add(words.join(' '), false);
-                words.forEach(function (w) { add(w, false); });
-            });
-        });
+    # เวอร์ชันนี้ไม่มีปุ่มฟังช้าแยก จึงทำไฟล์ความเร็วเดียว
+    corpus, seen = [], set()
+    for text in words + tracing + fixed + dialogue:
+        if text not in seen:
+            seen.add(text)
+            corpus.append((text, False))
 
-        // ฝึกคัดคำกริยา
-        tracingVerbsList.forEach(function (v) { add(v.word, false); });
-
-        print(JSON.stringify(out));
-        '''.replace('SENTINEL_NAME', SENTINEL),
-    ])
-
-    with tempfile.TemporaryDirectory() as tmp:
-        path = os.path.join(tmp, 'enum.js')
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(enumerator)
-        res = subprocess.run([JSC, path], capture_output=True, text=True)
-        if res.returncode != 0 or not res.stdout.strip():
-            sys.exit(f'ประเมินข้อมูลด้วย jsc ไม่สำเร็จ: {res.stderr[:300]}')
-        pairs = json.loads(res.stdout.strip().split('\n')[-1])
-
-    skipped = [t for t, _ in pairs if SENTINEL in t]
-    corpus, seen = [], {}
-    for text, slow in pairs:
-        if SENTINEL in text:
-            continue
-        if text in seen:
-            # ข้อความเดียวกันอาจถูกเรียกหลายที่ เอาแบบที่ต้องมีไฟล์ช้าไว้ก่อน
-            if slow and not corpus[seen[text]][1]:
-                corpus[seen[text]] = (text, True)
-            continue
-        seen[text] = len(corpus)
-        corpus.append((text, slow))
-
-    n_words = sum(len(c['words']) for lv in [] for c in [])  # นับจาก literal แทน
-    n_words = len(re.findall(r"thaiMale: '", html))
-    n_verbs = len(re.findall(r"\{ id: 'v\d+', word: '", html))
+    skipped = len(re.findall(r"soundMy: '", html))
     if skipped:
-        print(f'ข้ามข้อความที่แทรกชื่อเด็ก {len(skipped)} รายการ '
-              f'(ใช้เสียงเบราว์เซอร์แทน) เช่น {skipped[0][:40]}')
-    return corpus, n_words, n_verbs
+        print(f'ข้ามข้อความภาษาพม่า {skipped} รายการ - macOS ไม่มีเสียงพม่า '
+              f'ปุ่มเหล่านั้นใช้เสียงของเครื่องผู้ใช้ต่อไป')
+    return corpus, len(words), len(tracing)
 
 
 # --------------------------------------------------------------------------
@@ -170,9 +124,8 @@ def synthesize_say(text, slow):
     with tempfile.TemporaryDirectory() as tmp:
         aiff = os.path.join(tmp, 'clip.aiff')
         m4a = os.path.join(tmp, 'clip.m4a')
-        cmd = ['say', '-v', SAY_VOICE]
-        if slow:
-            cmd += ['-r', str(SAY_SLOW_WPM)]
+        cmd = ['say', '-v', SAY_VOICE, '-r',
+               str(SAY_SLOW_WPM if slow else SAY_NORMAL_WPM)]
         cmd += ['-o', aiff, text]
         try:
             subprocess.run(cmd, check=True, capture_output=True)
@@ -248,7 +201,7 @@ def main():
     corpus, n_words, n_chars = read_corpus(html)
     n_files = sum(2 if slow else 1 for _, slow in corpus)
 
-    print(f'คำศัพท์ {n_words} คำ (แยกชาย/หญิง), คำกริยาฝึกคัด {n_chars} คำ, ข้อความทั้งหมด {len(corpus)} รายการ')
+    print(f'คำศัพท์ {n_words} คำ, คำฝึกคัด {n_chars} คำ, ข้อความไทยทั้งหมด {len(corpus)} รายการ')
     print(f'จะได้ไฟล์เสียง {n_files} ไฟล์')
     if engine == 'say':
         print(f'engine: say (macOS) เสียง {SAY_VOICE} -> .m4a\n')
